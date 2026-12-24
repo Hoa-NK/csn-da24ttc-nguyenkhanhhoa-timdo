@@ -1,161 +1,297 @@
-/* ReFind demo storage. Tài khoản và bài đăng được lưu trong localStorage của trình duyệt. */
-const STORE_KEYS = {
-  users: 'refind_users',
-  posts: 'refind_posts',
-  session: 'refind_session',
-};
-
+/* ReFind Supabase data & auth helpers. */
 const DEFAULT_POST_IMAGE = '../assets/default-post.png';
+const POST_IMAGES_BUCKET = 'post-images';
 
-const readStore = (key, fallback) => {
-  try {
-    const value = JSON.parse(localStorage.getItem(key));
-    return value ?? fallback;
-  } catch {
-    return fallback;
+const mapPostRow = (row) => ({
+  id: row.id,
+  type: row.type,
+  title: row.title,
+  description: row.description ?? '',
+  place: row.place ?? '',
+  date: row.date ?? '',
+  contact: row.contact ?? '',
+  image: row.image_url || DEFAULT_POST_IMAGE,
+  latitude: row.latitude ?? null,
+  longitude: row.longitude ?? null,
+  status: row.status || 'open',
+  owner: row.owner_id ?? null,
+  ownerName: row.owner_name ?? '',
+  created: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
+});
+
+const translateAuthError = (error, fallback = 'Đã xảy ra lỗi. Vui lòng thử lại.') => {
+  const message = String(error?.message || '').toLowerCase();
+  if (message.includes('invalid login credentials')) {
+    return 'Tên đăng nhập/email hoặc mật khẩu chưa chính xác.';
   }
+  if (message.includes('email not confirmed')) {
+    return 'Tài khoản chưa được xác nhận email. Vui lòng kiểm tra hộp thư hoặc tắt Confirm email trong Supabase.';
+  }
+  if (message.includes('user already registered') || message.includes('already exists')) {
+    return 'Email này đã có tài khoản.';
+  }
+  if (message.includes('database error saving new user') || error?.code === '23505') {
+    return 'Tên đăng nhập hoặc email này đã được sử dụng.';
+  }
+  if (message.includes('password should be at least')) {
+    return 'Mật khẩu cần có ít nhất 6 ký tự.';
+  }
+  if (message.includes('rate limit')) {
+    return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.';
+  }
+  return error?.message || fallback;
 };
 
-const writeStore = (key, value) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    alert('Không thể lưu dữ liệu. Bộ nhớ trình duyệt có thể đã đầy. Hãy dùng ảnh nhỏ hơn.');
-    return false;
+const getCurrentUser = async () => {
+  const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+  if (sessionError || !sessionData?.session?.user) return null;
+
+  const authUser = sessionData.session.user;
+  const { data: profile, error: profileError } = await sb
+    .from('profiles')
+    .select('id, name, username, email, role')
+    .eq('id', authUser.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    const fallbackName = authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'Người dùng';
+    const fallbackUsername = authUser.user_metadata?.username || authUser.email?.split('@')[0] || '';
+    return {
+      id: authUser.id,
+      name: fallbackName,
+      username: fallbackUsername,
+      email: authUser.email || '',
+      role: 'user',
+    };
   }
+
+  return profile;
 };
 
-const getUsers = () =>
-  readStore(STORE_KEYS.users, []).map((user) => ({
-    ...user,
-    passwordHash: user.passwordHash || user.pw,
-  }));
+const signInUser = async (identity, password) => {
+  const cleaned = identity.trim().toLowerCase();
+  let email = cleaned;
 
-const saveUsers = (users) => writeStore(STORE_KEYS.users, users);
-const getMe = () => readStore(STORE_KEYS.session, null);
-const setMe = (user) => writeStore(STORE_KEYS.session, user);
-
-const getPosts = () => {
-  const storedPosts = readStore(STORE_KEYS.posts, null);
-  const posts = Array.isArray(storedPosts) ? storedPosts : [];
-  const now = Date.now();
-  const day = (daysAgo) => new Date(now - daysAgo * 86400000).toISOString().slice(0, 10);
-  const demos = [
-    {
-      id: 'sample-found',
-      type: 'found',
-      title: 'Ví da màu đen',
-      description: 'Nhặt được ở căng tin B3. Người nhận vui lòng mô tả đặc điểm bên trong.',
-      place: 'Căng tin B3',
-      date: day(1),
-      contact: '0327237617',
-      image: '../assets/vida.png',
-      status: 'open',
-      owner: 'sample',
-      ownerName: 'Cộng đồng ReFind',
-      created: now - 86400000,
-    },
-    {
-      id: 'sample-lost',
-      type: 'lost',
-      title: 'Tai nghe không dây màu trắng',
-      description: 'Thất lạc sau giờ học ở phòng B21.202.',
-      place: 'Phòng B21.202',
-      date: day(3),
-      contact: '0383640212',
-      image: '../assets/tainghe.png',
-      status: 'open',
-      owner: 'sample',
-      ownerName: 'Cộng đồng ReFind',
-      created: now - 3 * 86400000,
-    },
-    {
-      id: 'sample-found-umbrella',
-      type: 'found',
-      title: 'Ô gấp màu cam',
-      description: 'Nhặt được chiếc ô gấp ở phòng C6.201. Vui lòng liên hệ để nhận lại.',
-      place: 'phòng C6.201',
-      date: day(2),
-      contact: '0384385353',
-      image: '../assets/dugap.png',
-      status: 'open',
-      owner: 'sample',
-      ownerName: 'Cộng đồng ReFind',
-      created: now - 2 * 86400000,
-    },
-    {
-      id: 'sample-lost-keys',
-      type: 'lost',
-      title: 'Chùm chìa khóa',
-      description: 'Làm rơi chùm chìa khóa nhỏ trên đường từ thư viện đến căn tin.',
-      place: 'Thư viện hoặc căn tin',
-      date: day(4),
-      contact: '0972283316',
-      image: '../assets/chiakhoa.png',
-      status: 'open',
-      owner: 'sample',
-      ownerName: 'Cộng đồng ReFind',
-      created: now - 4 * 86400000,
-    },
-    {
-      id: 'sample-found-bottle',
-      type: 'found',
-      title: 'Bình nước inox màu bạc',
-      description: 'Tìm thấy bình nước inox ở phòng thực hành. Có dán nhãn tên ở đáy bình.',
-      place: 'Phòng thực hành B203',
-      date: day(5),
-      contact: '0379423178',
-      image: '../assets/binhnuoc.png',
-      status: 'open',
-      owner: 'sample',
-      ownerName: 'Cộng đồng ReFind',
-      created: now - 5 * 86400000,
-    },
-  ];
-
-  let changed = !Array.isArray(storedPosts);
-  for (const demo of demos) {
-    const index = posts.findIndex((post) => post.id === demo.id);
-
-    if (index === -1) {
-      posts.push(demo);
-      changed = true;
-    } else if (demo.image && posts[index].image !== demo.image) {
-      posts[index] = { ...posts[index], image: demo.image };
-      changed = true;
+  if (!cleaned.includes('@')) {
+    const { data, error } = await sb.rpc('get_email_by_username', { p_username: cleaned });
+    if (error) {
+      throw new Error('Không thể kiểm tra tên đăng nhập. Vui lòng thử đăng nhập bằng email.');
     }
+    if (!data) {
+      throw new Error('Tên đăng nhập/email hoặc mật khẩu chưa chính xác.');
+    }
+    email = data;
   }
 
-  if (changed) writeStore(STORE_KEYS.posts, posts);
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) {
+    throw new Error(translateAuthError(error, 'Không thể đăng nhập.'));
+  }
 
-  return posts.map((post) => ({
-    ...post,
-    description: post.description ?? post.desc ?? '',
-    image: post.image || post.img || DEFAULT_POST_IMAGE,
-  }));
+  return data.user;
 };
 
-const savePosts = (posts) => writeStore(STORE_KEYS.posts, posts);
+const signUpUser = async ({ name, username, email, password }) => {
+  const { data, error } = await sb.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { name, username },
+    },
+  });
 
-const signOut = () => {
+  if (error) {
+    throw new Error(translateAuthError(error, 'Không thể tạo tài khoản.'));
+  }
+
+  return {
+    user: data.user,
+    session: data.session,
+  };
+};
+
+const signOut = async () => {
   try {
-    localStorage.removeItem(STORE_KEYS.session);
+    await sb.auth.signOut();
   } catch {
-    // Continue to the home page if storage is unavailable.
+    // Continue to the home page even if sign out fails.
   }
 
   location.href = 'index.html';
 };
 
-const hashPassword = (value) => {
-  let hash = 5381;
+const updateProfile = async ({ id, name, username, email, password }) => {
+  const authUpdates = { data: { name, username } };
+  if (password) authUpdates.password = password;
 
-  for (const char of value) {
-    hash = ((hash << 5) + hash + char.charCodeAt(0)) >>> 0;
+  const currentSessionUser = (await sb.auth.getUser()).data?.user;
+  if (email && currentSessionUser && email !== (currentSessionUser.email || '').toLowerCase()) {
+    authUpdates.email = email;
   }
 
-  return hash.toString(16);
+  const { error: authError } = await sb.auth.updateUser(authUpdates);
+  if (authError) {
+    throw new Error(translateAuthError(authError, 'Không thể cập nhật thông tin tài khoản.'));
+  }
+
+  const { error: profileError } = await sb
+    .from('profiles')
+    .update({ name, username, email })
+    .eq('id', id);
+
+  if (profileError) {
+    if (profileError.code === '23505') {
+      throw new Error('Tên đăng nhập hoặc email này đã được tài khoản khác sử dụng.');
+    }
+    throw new Error('Không thể lưu hồ sơ người dùng.');
+  }
+
+  await sb.from('posts').update({ owner_name: name }).eq('owner_id', id);
+};
+
+const fetchPosts = async ({ ownerId = null } = {}) => {
+  let query = sb
+    .from('posts')
+    .select('id, type, title, description, place, date, contact, image_url, latitude, longitude, status, owner_id, owner_name, created_at')
+    .order('created_at', { ascending: false });
+
+  if (ownerId) {
+    query = query.eq('owner_id', ownerId);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    throw new Error(error.message || 'Không thể tải bài đăng.');
+  }
+
+  return (data || []).map(mapPostRow);
+};
+
+const fetchPostById = async (id) => {
+  if (!id) return null;
+
+  const { data, error } = await sb
+    .from('posts')
+    .select('id, type, title, description, place, date, contact, image_url, latitude, longitude, status, owner_id, owner_name, created_at')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === '22P02') return null;
+    throw new Error(error.message || 'Không thể tải bài đăng.');
+  }
+
+  return data ? mapPostRow(data) : null;
+};
+
+const createPost = async (payload) => {
+  const row = {
+    type: payload.type,
+    title: payload.title,
+    description: payload.description || '',
+    place: payload.place || '',
+    date: payload.date || null,
+    contact: payload.contact,
+    image_url: payload.image || DEFAULT_POST_IMAGE,
+    latitude: payload.latitude ?? null,
+    longitude: payload.longitude ?? null,
+    status: 'open',
+    owner_id: payload.owner,
+    owner_name: payload.ownerName || '',
+  };
+
+  const { data, error } = await sb
+    .from('posts')
+    .insert(row)
+    .select('id, type, title, description, place, date, contact, image_url, latitude, longitude, status, owner_id, owner_name, created_at')
+    .single();
+
+  if (error) {
+    throw new Error(error.message || 'Không thể đăng tin.');
+  }
+
+  return mapPostRow(data);
+};
+
+const updatePost = async (id, payload) => {
+  const row = {
+    type: payload.type,
+    title: payload.title,
+    description: payload.description || '',
+    place: payload.place || '',
+    date: payload.date || null,
+    contact: payload.contact,
+    image_url: payload.image || DEFAULT_POST_IMAGE,
+    latitude: payload.latitude ?? null,
+    longitude: payload.longitude ?? null,
+  };
+
+  const { data, error } = await sb
+    .from('posts')
+    .update(row)
+    .eq('id', id)
+    .select('id, type, title, description, place, date, contact, image_url, latitude, longitude, status, owner_id, owner_name, created_at')
+    .single();
+
+  if (error) {
+    throw new Error(error.message || 'Không thể cập nhật bài đăng.');
+  }
+
+  return mapPostRow(data);
+};
+
+const updatePostStatus = async (id, status) => {
+  const { error } = await sb.from('posts').update({ status }).eq('id', id);
+  if (error) {
+    throw new Error(error.message || 'Không thể cập nhật trạng thái.');
+  }
+};
+
+const extractStoragePath = (url) => {
+  const marker = `/storage/v1/object/public/${POST_IMAGES_BUCKET}/`;
+  const index = String(url || '').indexOf(marker);
+  if (index === -1) return null;
+  return decodeURIComponent(url.slice(index + marker.length));
+};
+
+const deletePostImageByUrl = async (url) => {
+  const path = extractStoragePath(url);
+  if (!path) return;
+  try {
+    await sb.storage.from(POST_IMAGES_BUCKET).remove([path]);
+  } catch {
+    // Ignore storage cleanup errors so post deletion still succeeds.
+  }
+};
+
+const deletePostById = async (id, imageUrl = '') => {
+  const { error } = await sb.from('posts').delete().eq('id', id);
+  if (error) {
+    throw new Error(error.message || 'Không thể xóa bài đăng.');
+  }
+  if (imageUrl) {
+    await deletePostImageByUrl(imageUrl);
+  }
+};
+
+const uploadPostImage = async (blob, ownerId) => {
+  const randomPart = Math.random().toString(36).slice(2, 10);
+  const filePath = `${ownerId}/${Date.now()}-${randomPart}.jpg`;
+
+  const { error } = await sb.storage
+    .from(POST_IMAGES_BUCKET)
+    .upload(filePath, blob, {
+      contentType: 'image/jpeg',
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+  if (error) {
+    throw new Error('Không thể tải ảnh lên máy chủ. Vui lòng thử lại.');
+  }
+
+  const { data } = sb.storage.from(POST_IMAGES_BUCKET).getPublicUrl(filePath);
+  return data.publicUrl;
 };
 
 const escapeHTML = (value) =>

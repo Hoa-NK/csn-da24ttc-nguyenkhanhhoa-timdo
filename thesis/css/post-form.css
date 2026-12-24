@@ -1,6 +1,31 @@
 [data-page=post-form] .form-panel {
   max-width: 720px;
 }
+[data-page=post-form] .form-panel label,
+[data-page=post-form] .location-picker-heading h2 { font-size: 16px; }
+.post-type-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.post-type-fieldset .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.post-type-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.post-type-option {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--cloud);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.post-type-option:hover { border-color: var(--slate); }
+.post-type-option[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #fff; }
 .location-picker {
   margin: 20px 0;
 }
@@ -36,6 +61,7 @@
   font-size: 13px;
 }
 @media(max-width:520px) {
+  .post-type-options { grid-template-columns: 1fr; }
   .location-picker-heading {
     align-items: flex-start;
     flex-direction: column;

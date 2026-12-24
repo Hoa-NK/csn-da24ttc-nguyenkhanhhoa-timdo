@@ -41,8 +41,8 @@ function renderLayout() {
     const actions = $('#nav-actions');
     const accountControl = currentUser
       ? `<div class="account-menu"><button type="button" class="account-trigger" id="account-trigger" aria-expanded="false" aria-controls="account-dropdown"><svg class="person-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M4.8 20c.6-3.6 3.2-5.5 7.2-5.5s6.6 1.9 7.2 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="account-name">${escapeHTML(currentUser.name)}</span><span class="chevron" aria-hidden="true">▼</span></button><div class="account-dropdown" id="account-dropdown" hidden><a href="account.html">Thông tin tài khoản</a><a href="my-posts.html">${isAdmin() ? 'Quản lý bài đăng' : 'Bài đăng của tôi'}</a><button type="button" class="logout-item" id="logout-button">Đăng xuất</button></div></div>`
-      : `<a class="header-link" href="login.html">Đăng nhập</a>`;
-    actions.innerHTML = `<a class="button nav-post-button" href="${currentUser ? 'post-form.html' : 'login.html?next=post-form.html'}">Đăng tin</a>${accountControl}`;
+      : `<a class="button nav-post-button" href="login.html">Đăng nhập</a><a class="header-link" href="register.html">Đăng ký</a>`;
+    actions.innerHTML = accountControl;
     const lostLink = $('#report-lost');
     const foundLink = $('#report-found');
     if (currentUser && lostLink && foundLink) {
@@ -574,6 +574,27 @@ async function bindPostForm() {
     $('#post-date').value = displayDate(localDateInputValue());
     $('#post-type').value = queryParam('type') === 'lost' ? 'lost' : 'found';
   }
+
+  const typeInput = $('#post-type');
+  const typeOptions = [...document.querySelectorAll('.post-type-option')];
+  const syncTypeOptions = () => {
+    typeOptions.forEach((option) => option.setAttribute('aria-pressed', String(option.dataset.type === typeInput.value)));
+    const isLost = typeInput.value === 'lost';
+    $('#post-title-label').textContent = isLost ? 'Tên đồ vật bị thất lạc' : 'Tên đồ vật nhặt được';
+    $('#post-place-label').textContent = isLost ? 'Địa điểm bị thất lạc đồ' : 'Địa điểm đã nhặt được đồ';
+    $('#post-date-label').textContent = isLost ? 'Ngày thất lạc' : 'Ngày nhặt được';
+    $('#post-image-label').textContent = isLost ? 'Ảnh đồ vật bị thất lạc' : 'Ảnh đồ vật đã nhặt được';
+    $('#location-hint').textContent = isLost
+      ? 'Chọn vị trí gần nơi bị thất lạc. Vị trí ghim sẽ hiển thị cho người xem tin. Có thể bỏ qua mục này nếu bạn không biết vị trí thất lạc.'
+      : 'Chọn vị trí gần nơi đã nhặt được. Vị trí ghim sẽ hiển thị cho người xem tin. Có thể bỏ qua mục này nếu bạn không nhớ vị trí nhặt được.';
+  };
+  syncTypeOptions();
+  typeOptions.forEach((option) => {
+    option.addEventListener('click', () => {
+      typeInput.value = option.dataset.type;
+      syncTypeOptions();
+    });
+  });
 
   const mapFeedback = $('#map-feedback');
   const locationMap = createLocationMap({

@@ -37,25 +37,29 @@
       <div class="page-title-bar form-page-title-bar"><a class="bar-back" href="index.html">Quay lại</a><h1 id="post-form-title">Đăng tin mới</h1></div>
       <section class="form-panel panel">
         <form id="post-form">
-          <label for="post-type">Loại tin
-          </label>
-          <select id="post-type"><option value="found">Đồ nhặt được</option><option value="lost">Đồ thất lạc</option>
-          </select>
-          <label for="post-title">Tên đồ vật <span class="required">*</span>
+          <fieldset class="post-type-fieldset">
+            <legend class="visually-hidden">Loại tin</legend>
+            <div class="post-type-options">
+              <button type="button" class="post-type-option" data-type="found" aria-pressed="true">Đăng tin nhặt được đồ</button>
+              <button type="button" class="post-type-option" data-type="lost" aria-pressed="false">Đăng tin đồ thất lạc</button>
+            </div>
+            <input id="post-type" type="hidden" value="found">
+          </fieldset>
+          <label for="post-title"><span id="post-title-label">Tên đồ vật nhặt được</span> <span class="required">*</span>
           </label>
           <input id="post-title" maxlength="100" required>
-          <label for="post-description">Mô tả
+          <label for="post-description">Mô tả (màu sắc, đặc điểm nhận dạng…)
           </label>
           <textarea id="post-description" rows="5" maxlength="1200" placeholder="Màu sắc, đặc điểm nhận dạng, nơi tìm thấy hoặc lần cuối nhìn thấy…">
           </textarea>
           <div class="field-row">
             <div>
-              <label for="post-place">Địa điểm
+              <label for="post-place" id="post-place-label">Địa điểm đã nhặt được đồ
               </label>
               <input id="post-place" maxlength="160" placeholder="Ví dụ: thư viện tầng 2">
             </div>
             <div>
-              <label for="post-date">Ngày
+              <label for="post-date" id="post-date-label">Ngày nhặt được
               </label>
               <input id="post-date" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Nhập ngày theo định dạng dd/mm/yyyy">
             </div>
@@ -64,7 +68,7 @@
             <div class="location-picker-heading">
               <div>
                 <h2 id="location-map-title">Ghim vị trí trên bản đồ</h2>
-                <p class="field-hint">Chọn vị trí gần nơi thất lạc/nhặt được. Vị trí ghim sẽ hiển thị cho người xem tin.</p>
+                <p class="field-hint" id="location-hint">Chọn vị trí gần nơi đã nhặt được. Vị trí ghim sẽ hiển thị cho người xem tin. Có thể bỏ qua mục này nếu bạn không nhớ vị trí nhặt được.</p>
               </div>
               <button class="button button-outline" type="button" id="use-current-location">Dùng vị trí hiện tại</button>
             </div>
@@ -73,10 +77,10 @@
             <input id="post-latitude" type="hidden">
             <input id="post-longitude" type="hidden">
           </section>
-          <label for="post-contact">Thông tin liên hệ <span class="required">*</span>
+          <label for="post-contact">Thông tin liên hệ của bạn <span class="required">*</span>
           </label>
           <input id="post-contact" maxlength="160" placeholder="Số điện thoại, Zalo hoặc email" required>
-          <label for="post-image">Ảnh đồ vật
+          <label for="post-image" id="post-image-label">Ảnh đồ vật đã nhặt được
           </label>
           <input id="post-image" type="file" accept="image/*">
           <p class="field-hint">

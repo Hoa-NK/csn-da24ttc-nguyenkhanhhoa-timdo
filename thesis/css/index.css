@@ -27,7 +27,9 @@ body[data-page="home"] .container { padding-top: 19px; }
 .category-card:hover { background: #fff; box-shadow: 0 9px 20px rgba(39,55,77,.08); }
 .category-card.category-all { border-color: var(--navy); background: var(--navy); color: #fff; }
 .category-card.category-all:hover { background: var(--slate); }
-.category-card strong { font-size: 15px; }
+.category-card strong { font-size: 17px; }
+.category-card.category-guide { border-color: var(--navy); background: var(--navy); color: #fff; }
+.category-card.category-guide:hover { background: var(--slate); }
 .text-link {
   display: inline-flex;
   align-items: center;
@@ -46,7 +48,7 @@ body[data-page="home"] .container { padding-top: 19px; }
 }
 .listing-section { margin-top: 0; }
 .section-heading { justify-content: space-between; margin-bottom: 20px; }
-.section-all-link { min-height: 39px; flex: none; padding: 8px 13px; border-color: var(--cloud); background: #fff; color: var(--navy); font-size: 13px; }
+.section-all-link { min-height: 39px; flex: none; padding: 8px 13px; border-color: var(--cloud); background: #fff; color: var(--navy); font-size: 15px; }
 .section-all-link:hover { border-color: var(--cloud); background: var(--cloud); }
 .latest-section .post-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media(max-width: 850px) {
@@ -58,7 +60,6 @@ body[data-page="home"] .container { padding-top: 19px; }
   body[data-page="home"] .container { padding-top: 13px; }
   .home-hero { grid-template-columns: 1fr; gap: 16px; min-height: 0; margin-bottom: 22px; padding: 8px; border-radius: 18px; }
   .category-card { min-height: 48px; padding: 10px 12px; }
-  .category-card strong { font-size: 14px; }
   .poster { min-height: 120px; border-radius: 14px; }
   .section-heading { margin-bottom: 15px; }
   .section-heading .text-link { font-size: 12px; }

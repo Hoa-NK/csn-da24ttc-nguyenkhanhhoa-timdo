@@ -2,84 +2,74 @@
 
 Đồ án cơ sở ngành, lớp DA24TTC, Khoa Công nghệ Thông tin, Trường Kỹ thuật và Công nghệ, Trường Đại học Trà Vinh.
 
-- Sinh viên thực hiện: Nguyễn Khánh Hòa (MSSV 110124066)
-- Giảng viên hướng dẫn: ThS. Dương Ngọc Vân Khanh
-- Bản chạy trực tuyến: https://hoa-nk.github.io/csn-da24ttc-nguyenkhanhhoa-timdo/
+- Sinh viên thực hiện Nguyễn Khánh Hòa (MSSV 110124066)
+- Giảng viên hướng dẫn ThS. Dương Ngọc Vân Khanh
+- Website [ReFind trên GitHub Pages](https://hoa-nk.github.io/csn-da24ttc-nguyenkhanhhoa-timdo/)
 
 ## Giới thiệu
 
-ReFind là website giúp sinh viên trong trường đăng tin báo mất đồ, đăng tin nhặt được đồ và tra cứu các tin đã đăng. Website viết bằng HTML, CSS và JavaScript thuần, chạy hoàn toàn trên trình duyệt và được triển khai bằng GitHub Pages. Dữ liệu được lưu trong `localStorage` của trình duyệt, chưa có máy chủ và cơ sở dữ liệu dùng chung.
+ReFind hỗ trợ sinh viên Trường Đại học Trà Vinh đăng tin đồ thất lạc, đăng tin đồ nhặt được và tra cứu bài đăng. Giao diện sử dụng HTML, CSS và JavaScript thuần. Supabase cung cấp dịch vụ xác thực, cơ sở dữ liệu và lưu trữ ảnh. GitHub Pages phục vụ các tệp giao diện tĩnh.
 
-## Mục tiêu dự án
+## Mục tiêu
 
-- Hỗ trợ đăng tin báo mất đồ và đăng tin về đồ nhặt được.
-- Xây dựng chức năng tìm kiếm, tra cứu đồ thất lạc theo tên, loại đồ, vị trí và thời gian.
-- Hỗ trợ cập nhật trạng thái và chỉnh sửa thông tin tin đăng.
-- Tạo môi trường kết nối giữa người mất đồ và người nhặt được đồ.
-- Thiết kế giao diện tương thích với máy tính và điện thoại.
+- Giúp sinh viên đăng và tìm các tin liên quan đến đồ thất lạc.
+- Hỗ trợ tra cứu theo từ khóa, loại tin và ngày xảy ra.
+- Cho phép cung cấp địa điểm, ảnh và thông tin liên hệ để người xem tìm và nhận lại đồ.
+- Hỗ trợ quản lý bài đăng và sử dụng trên máy tính, điện thoại.
 
 ## Chức năng
 
-Khách (chưa đăng nhập):
+### Khách
 
-- Xem các bài đăng mới nhất ở trang chủ.
-- Xem tất cả bài đăng, lọc theo Tất cả / Đồ nhặt được / Đồ thất lạc.
-- Tìm kiếm theo từ khóa (tên đồ vật, mô tả, địa điểm) và theo ngày xảy ra.
-- Xem chi tiết bài đăng: ảnh, mô tả, địa điểm, ngày, vị trí trên bản đồ. Số điện thoại liên hệ được che một phần (ví dụ `0327***617`) cho đến khi đăng nhập.
-- Xem trang Giới thiệu & Hướng dẫn sử dụng, có phần câu hỏi thường gặp.
-- Đăng ký, đăng nhập bằng tên đăng nhập hoặc email.
+- Xem ba bài đăng mới nhất trên trang chủ và mở danh sách tất cả bài đăng.
+- Lọc tin theo đồ nhặt được hoặc đồ thất lạc. Tìm theo tên đồ vật, mô tả, địa điểm và ngày.
+- Xem chi tiết tin, ảnh và vị trí trên bản đồ nếu có. Giao diện che một phần thông tin liên hệ khi chưa đăng nhập.
+- Xem trang giới thiệu và hướng dẫn sử dụng.
+- Đăng ký tài khoản và đăng nhập bằng email hoặc tên đăng nhập.
 
-Người dùng đã đăng nhập:
+### Người dùng đã đăng nhập
 
-- Đăng tin mất đồ hoặc nhặt được đồ, kèm ảnh (tự thu nhỏ còn cạnh dài tối đa 1200 px) và vị trí ghim trên bản đồ.
-- Ghim vị trí bằng cách nhấn hoặc kéo ghim trên bản đồ, hoặc dùng vị trí hiện tại của thiết bị.
-- Sửa, xóa tin của mình; lọc tin của mình, có thêm bộ lọc "Mới nhất" (7 ngày gần đây).
-- Cập nhật trạng thái tin: Đang tìm → Đã tìm thấy (đồ thất lạc), Đang giữ → Đã trả lại (đồ nhặt được).
-- Sửa họ tên, tên đăng nhập, email, mật khẩu.
+- Chọn đăng tin nhặt được đồ hoặc đồ thất lạc. Nhãn tên đồ vật, địa điểm, ngày và ảnh thay đổi theo loại tin.
+- Nhập mô tả, thông tin liên hệ và chọn ảnh. Ảnh được thu nhỏ với cạnh dài tối đa 1200 px trước khi tải lên.
+- Ghim vị trí trên bản đồ, kéo ghim hoặc dùng vị trí hiện tại nếu trình duyệt cho phép. Có thể bỏ qua việc ghim khi không biết vị trí.
+- Xem thông tin liên hệ của bài đăng và quản lý bài đăng của mình.
+- Chỉnh sửa, xóa và cập nhật trạng thái tin. Tin thất lạc chuyển từ Đang tìm sang Đã tìm thấy, tin nhặt được chuyển từ Đang giữ sang Đã trả lại.
+- Cập nhật họ tên, tên đăng nhập, email và mật khẩu.
 
-Quản trị viên:
+### Quản trị viên
 
-- Xem, sửa, xóa và cập nhật trạng thái mọi bài đăng.
+Giao diện quản trị cho phép xem, chỉnh sửa, xóa và cập nhật trạng thái bài đăng của các tài khoản. Quyền truy cập dữ liệu cần được bảo vệ bằng chính sách Supabase.
 
-## Công nghệ sử dụng
+## Công nghệ
 
-| Công nghệ | Mục đích |
-|---|---|
-| HTML5 | Cấu trúc trang, kiểm tra biểu mẫu (`required`, `pattern`, `minlength`) |
-| CSS3 | Giao diện, biến màu, Flexbox/Grid, media query cho điện thoại |
-| JavaScript (ES2015+) | Xử lý giao diện, tìm kiếm, lọc, đăng ký, đăng nhập, phân quyền |
-| Web Storage (`localStorage`) | Lưu tài khoản, phiên đăng nhập, bài đăng |
-| Geolocation API | Lấy vị trí hiện tại khi đăng tin |
-| FileReader, Canvas | Đọc và thu nhỏ ảnh trước khi lưu |
-| Leaflet 1.9.4 + OpenStreetMap | Bản đồ ghim và hiển thị vị trí |
-| Git, GitHub, GitHub Pages | Quản lý mã nguồn và triển khai |
+| Công nghệ | Vai trò |
+| --- | --- |
+| HTML5, CSS3 | Cấu trúc, biểu mẫu và giao diện thích ứng |
+| JavaScript | Tìm kiếm, lọc, xử lý biểu mẫu và hiển thị dữ liệu |
+| Supabase Auth | Đăng ký, đăng nhập và quản lý phiên |
+| Supabase Database | Lưu hồ sơ và bài đăng |
+| Supabase Storage | Lưu ảnh bài đăng trong bucket `post-images` |
+| Leaflet 1.9.4, OpenStreetMap | Hiển thị và ghim vị trí trên bản đồ |
+| Geolocation API | Lấy vị trí thiết bị khi người dùng yêu cầu |
+| FileReader, Canvas | Đọc và thu nhỏ ảnh |
+| GitHub Pages | Triển khai giao diện tĩnh |
 
 ## Cấu trúc thư mục
 
 ```text
-index.html              Trang chủ ở thư mục gốc (dùng <base href="thesis/html/">)
+index.html               Trang chủ gốc, dùng đường dẫn cơ sở thesis/html/
+progress-report/         Ba báo cáo tiến độ định dạng .doc
 thesis/
-├── html/               index, posts, post, post-form, login, register, my-posts, account, about
-├── css/
-│   ├── common.css      Biến màu, header, footer, nút, bố cục chung
-│   ├── forms.css       Kiểu chung cho biểu mẫu
-│   ├── posts.css       Kiểu chung cho thẻ bài đăng
-│   └── ...             CSS riêng của từng trang
+├── html/                Các trang chủ, danh sách, chi tiết, đăng tin và tài khoản
+├── css/                 Kiểu giao diện chung và riêng từng trang
 ├── js/
-│   ├── storage.js      Đọc/ghi localStorage, bài mẫu, băm mật khẩu, tiện ích
-│   └── app.js          Menu, tìm kiếm, tài khoản, đăng tin, bản đồ, phân quyền
-└── assets/             Logo, poster, ảnh mặc định, ảnh bài mẫu
+│   ├── supabase-config.js  Cấu hình kết nối Supabase
+│   ├── storage.js          Hàm xác thực, truy cập dữ liệu và lưu ảnh
+│   └── app.js              Xử lý giao diện và tương tác
+└── assets/              Logo, biểu tượng, poster và ảnh mặc định
 ```
 
-## Hạn chế
+## Giới hạn và hướng phát triển
 
-- Dữ liệu chỉ nằm trên trình duyệt và thiết bị đang dùng; người dùng khác chưa thấy được tin của nhau.
-- Ảnh lưu dạng data URL nên bị giới hạn bởi dung lượng `localStorage`.
-- Bản đồ dùng máy chủ tile công cộng của OpenStreetMap, cần tuân thủ [chính sách sử dụng tile](https://operations.osmfoundation.org/policies/tiles/).
-
-## Hướng phát triển
-
-- Thêm máy chủ và cơ sở dữ liệu dùng chung.
-- Lưu ảnh trên dịch vụ lưu trữ tệp.
-- Liên hệ qua website thay vì công khai số điện thoại; báo cáo tin sai và kiểm duyệt.
-- Gợi ý các tin có khả năng khớp nhau và gửi thông báo cho người đăng.
+- Bản đồ sử dụng máy chủ tile công cộng của OpenStreetMap và cần tuân thủ [chính sách sử dụng tile](https://operations.osmfoundation.org/policies/tiles/).
+- Có thể bổ sung chức năng báo cáo tin sai, kiểm duyệt, liên hệ trong website và gợi ý các tin có khả năng khớp nhau.

@@ -10,9 +10,9 @@
     <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
     <title>Đăng tin – ReFind
     </title>
-    <link rel="stylesheet" href="../css/common.css">
+    <link rel="stylesheet" href="../css/common.css?v=2">
     <link rel="stylesheet" href="../css/forms.css">
-    <link rel="stylesheet" href="../css/post-form.css">
+    <link rel="stylesheet" href="../css/post-form.css?v=5">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   </head>
   <body data-page="post-form">
@@ -45,6 +45,10 @@
             </div>
             <input id="post-type" type="hidden" value="found">
           </fieldset>
+          <label for="post-item-category">Loại đồ vật <span class="required">*</span></label>
+          <select id="post-item-category" required>
+            <option value="">Chọn loại đồ vật</option>
+          </select>
           <label for="post-title"><span id="post-title-label">Tên đồ vật nhặt được</span> <span class="required">*</span>
           </label>
           <input id="post-title" maxlength="100" required>
@@ -99,11 +103,11 @@
       ReFind
     </footer>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="../js/supabase-config.js"></script>
-    <script src="../js/storage.js">
+    <script src="../js/supabase-config.js?v=2"></script>
+    <script src="../js/storage.js?v=7">
     </script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="../js/app.js">
+    <script src="../js/app.js?v=8">
     </script>
   </body>
 </html>

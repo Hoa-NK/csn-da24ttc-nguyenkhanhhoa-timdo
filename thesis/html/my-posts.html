@@ -10,8 +10,8 @@
     <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
     <title>Bài đăng của tôi – ReFind
     </title>
-    <link rel="stylesheet" href="../css/common.css">
-    <link rel="stylesheet" href="../css/posts.css">
+    <link rel="stylesheet" href="../css/common.css?v=2">
+    <link rel="stylesheet" href="../css/posts.css?v=3">
     <link rel="stylesheet" href="../css/my-posts.css">
   </head>
   <body data-page="my-posts">
@@ -42,6 +42,10 @@
       </div>
       <div class="filter-chips page-chips" role="group" aria-label="Lọc bài đăng"><button class="chip is-active" type="button" data-filter="all">Tất cả</button><button class="chip" type="button" data-filter="found">Đồ nhặt được</button><button class="chip" type="button" data-filter="lost">Đồ thất lạc</button><button class="chip" type="button" data-filter="recent">Mới nhất</button>
       </div>
+      <div class="category-filters">
+        <span class="category-filters-label">Loại đồ vật</span>
+        <div class="filter-chips category-chips" id="category-chips" role="group" aria-label="Lọc theo loại đồ vật"></div>
+      </div>
       <div class="post-grid" id="post-grid" aria-live="polite">
       </div>
     </main>
@@ -49,10 +53,10 @@
       ReFind
     </footer>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="../js/supabase-config.js"></script>
-    <script src="../js/storage.js">
+    <script src="../js/supabase-config.js?v=2"></script>
+    <script src="../js/storage.js?v=7">
     </script>
-    <script src="../js/app.js">
+    <script src="../js/app.js?v=8">
     </script>
   </body>
 </html>

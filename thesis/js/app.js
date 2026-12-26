@@ -8,7 +8,7 @@ const safeNext = () => {
   const next = queryParam('next') || 'index.html';
   return (
     ['index.html', 'my-posts.html', 'account.html'].includes(next) ||
-    /^post-form\.html(?:\?type=(?:lost|found))?$/.test(next) ||
+    /^post-form\.html(?:\?type=(?:lost|found)|\?id=[\w-]+)?$/.test(next) ||
     /^post\.html\?id=[\w-]+$/.test(next)
   )
     ? next
@@ -26,13 +26,14 @@ function maskContact(contact) {
 
 function renderContact(post) {
   if (currentUser) {
+    if (!post.contact) return 'Chưa cập nhật';
     const phone = String(post.contact || '').replace(/[^\d+]/g, '');
     return /^\+?\d{8,15}$/.test(phone)
       ? `<a class="contact-link" href="tel:${phone}">${escapeHTML(post.contact)}</a>`
       : escapeHTML(post.contact);
   }
   const next = encodeURIComponent(`post.html?id=${post.id}`);
-  return `${escapeHTML(maskContact(post.contact))} <a class="contact-login" href="login.html?next=${next}">Đăng nhập để xem</a>`;
+  return `<a class="contact-login" href="login.html?next=${next}">Đăng nhập để xem</a>`;
 }
 
 function renderLayout() {
@@ -96,8 +97,13 @@ function renderLayout() {
         menu.hidden = !open;
         trigger.setAttribute('aria-expanded', String(open));
       });
-      $('#logout-button').addEventListener('click', () => {
-        if (confirm('Bạn có chắc muốn đăng xuất khỏi ReFind?')) signOut();
+      $('#logout-button').addEventListener('click', async () => {
+        if (!confirm('Bạn có chắc muốn đăng xuất khỏi ReFind?')) return;
+        try {
+          await signOut();
+        } catch (error) {
+          alert(`Không thể đăng xuất: ${error.message}`);
+        }
       });
       document.addEventListener('click', (event) => {
         if (!event.target.closest('.account-menu')) {
@@ -184,13 +190,32 @@ async function bindFilters() {
     return;
   }
   let filter = isHome ? 'recent' : 'all';
+  let categoryFilter = 'all';
+  const categoryChips = $('#category-chips');
+  if (categoryChips) {
+    const choices = [{ id: 'all', label: 'Tất cả loại đồ' }, ...ITEM_CATEGORIES];
+    categoryChips.innerHTML = choices.map(({ id, label }) =>
+      `<button class="chip${id === 'all' ? ' is-active' : ''}" type="button" data-category="${id}" aria-pressed="${id === 'all'}">${escapeHTML(label)}</button>`
+    ).join('');
+    categoryChips.querySelectorAll('[data-category]').forEach((button) => {
+      button.addEventListener('click', () => {
+        categoryFilter = button.dataset.category;
+        categoryChips.querySelectorAll('[data-category]').forEach((item) => {
+          const active = item === button;
+          item.classList.toggle('is-active', active);
+          item.setAttribute('aria-pressed', String(active));
+        });
+        draw();
+      });
+    });
+  }
   const typeParam = queryParam('type');
   if (page === 'posts' && (typeParam === 'lost' || typeParam === 'found')) {
     filter = typeParam;
     document.querySelectorAll('[data-filter]').forEach((item) => item.classList.toggle('is-active', item.dataset.filter === typeParam));
   }
   const searchTerm = (queryParam('q') || '').trim();
-  const q = searchTerm.toLocaleLowerCase('vi');
+  const q = normalizeItemText(searchTerm);
   const date = queryParam('date') || '';
 
   if (isMine && isAdmin()) {
@@ -220,9 +245,10 @@ async function bindFilters() {
     const cutoff = Date.now() - 7 * 86400000;
     const filtered = visible
       .filter((post) => {
-        const haystack = [post.title, post.description, post.place].join(' ').toLocaleLowerCase('vi');
+        const haystack = normalizeItemText([post.title, post.description, post.place].join(' '));
         return (
           (filter === 'all' || filter === 'recent' ? true : post.type === filter) &&
+          (categoryFilter === 'all' || post.itemCategory === categoryFilter) &&
           (!q || haystack.includes(q)) &&
           (!date || post.date === date) &&
           (isHome || filter !== 'recent' || Number(post.created) >= cutoff)
@@ -442,7 +468,6 @@ function readImage(file) {
 }
 
 const TVU_CAMPUS_CENTER = [9.922, 106.347];
-
 function validCoordinates(latitude, longitude) {
   return (
     latitude !== null &&
@@ -542,7 +567,7 @@ async function bindPostForm() {
   let existing = null;
   if (id) {
     try {
-      existing = await fetchPostById(id);
+      existing = await fetchPostById(id, { includeContact: true });
     } catch (error) {
       form.innerHTML = `<h2>Không thể tải bài đăng</h2><p>${escapeHTML(error.message)}</p><a class="button back-button" href="my-posts.html">Quay lại bài đăng của tôi</a>`;
       return;
@@ -558,6 +583,12 @@ async function bindPostForm() {
   let imageData = existing?.image || DEFAULT_POST_IMAGE;
   let selectedImageBlob = null;
   let previewObjectUrl = null;
+
+  const itemCategoryInput = $('#post-item-category');
+  ITEM_CATEGORIES.forEach(({ id, label }) => {
+    itemCategoryInput.add(new Option(label, id));
+  });
+  itemCategoryInput.value = existing?.itemCategory || '';
 
   if (existing) {
     $('#post-form-title').textContent = 'Chỉnh sửa bài đăng';
@@ -576,7 +607,7 @@ async function bindPostForm() {
   }
 
   const typeInput = $('#post-type');
-  const typeOptions = [...document.querySelectorAll('.post-type-option')];
+  const typeOptions = [...document.querySelectorAll('.post-type-fieldset .post-type-option')];
   const syncTypeOptions = () => {
     typeOptions.forEach((option) => option.setAttribute('aria-pressed', String(option.dataset.type === typeInput.value)));
     const isLost = typeInput.value === 'lost';
@@ -643,8 +674,7 @@ async function bindPostForm() {
       message.textContent = 'Ngày cần đúng định dạng dd/mm/yyyy và là ngày hợp lệ.';
       return;
     }
-    const coordinates =
-      locationMap?.getCoordinates() ||
+    const coordinates = locationMap?.getCoordinates() ||
       (validCoordinates(existing?.latitude, existing?.longitude)
         ? { latitude: Number(existing.latitude), longitude: Number(existing.longitude) }
         : null);
@@ -661,6 +691,7 @@ async function bindPostForm() {
 
       const data = {
         type: $('#post-type').value,
+        itemCategory: itemCategoryInput.value,
         title,
         description: $('#post-description').value.trim(),
         place: $('#post-place').value.trim(),
@@ -713,7 +744,7 @@ async function bindPostDetail() {
   box.innerHTML = '<div class="empty-state">Đang tải bài đăng…</div>';
   let post = null;
   try {
-    post = await fetchPostById(id);
+    post = await fetchPostById(id, { includeContact: Boolean(currentUser) });
   } catch (error) {
     box.innerHTML = `<section class="not-found panel"><h1>Không thể tải bài đăng</h1><p>${escapeHTML(error.message)}</p><a class="button back-button" href="index.html">Về trang chủ</a></section>`;
     return;
@@ -740,7 +771,8 @@ async function bindPostDetail() {
     ? `<div class="detail-actions"><a class="button button-outline" href="post-form.html?id=${encodeURIComponent(post.id)}">Chỉnh sửa</a><button class="button button-danger" id="delete-detail-post" type="button">Xóa tin</button></div>`
     : '';
   box.innerHTML = `<div class="page-title-bar detail-page-bar"><a class="bar-back" href="posts.html">Quay lại</a><h1>${typeLabel(post.type)}</h1>${statusControl}</div><section class="detail-layout"><div class="detail-image">${image || '<span aria-hidden="true">' + (post.type === 'found' ? '🎒' : '🔍') + '</span>'}</div><div class="detail-copy panel"><h2>${escapeHTML(post.title)}</h2><p class="description">${escapeHTML(post.description || 'Chưa có mô tả.')}</p><div class="detail-facts"><p><strong>Địa điểm</strong><span>${escapeHTML(post.place || 'Chưa cập nhật')}</span></p><p><strong>Ngày xảy ra</strong><span>${displayDate(post.date)}</span></p><p><strong>Liên hệ</strong><span>${renderContact(post)}</span></p></div>${management}</div></section><section class="detail-map-section panel"><h2>Vị trí</h2><div id="detail-location-map" class="detail-location-map" aria-label="Bản đồ vị trí bài đăng"></div>${mapLink}</section>`;
-  createLocationMap({
+  if (!hasLocation) box.querySelector('.detail-map-section')?.remove();
+  if (hasLocation) createLocationMap({
     container: $('#detail-location-map'),
     latitude: post.latitude,
     longitude: post.longitude,
@@ -781,6 +813,15 @@ async function bindPostDetail() {
 }
 
 async function init() {
+  if (typeof sb === 'undefined' || !sb) {
+    renderLayout();
+    const notice = document.createElement('p');
+    notice.className = 'service-notice';
+    notice.setAttribute('role', 'alert');
+    notice.textContent = 'Không tải được dịch vụ Supabase. Vui lòng kiểm tra kết nối mạng và tải lại trang.';
+    document.querySelector('main')?.prepend(notice);
+    return;
+  }
   try {
     currentUser = await getCurrentUser();
   } catch (error) {

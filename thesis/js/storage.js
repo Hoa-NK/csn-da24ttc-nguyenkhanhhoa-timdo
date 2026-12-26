@@ -2,9 +2,54 @@
 const DEFAULT_POST_IMAGE = '../assets/default-post.png';
 const POST_IMAGES_BUCKET = 'post-images';
 
+const ITEM_CATEGORIES = [
+  { id: 'personal', label: 'Vật dụng cá nhân', keywords: ['vi tien', 'bop tien', 'vi da', 'bop da', 'balo', 'ba lo', 'kinh', 'mat kinh', 'luoc'] },
+  { id: 'electronics', label: 'Thiết bị điện tử', keywords: ['dien thoai', 'iphone', 'samsung', 'tai nghe', 'earbuds', 'airpods', 'chuot', 'laptop', 'may tinh xach tay', 'macbook', 'sac', 'cap sac', 'cu sac'] },
+  { id: 'study', label: 'Đồ dùng học tập', keywords: ['sach', 'giao trinh', 'vo', 'tap vo', 'but', 'but chi', 'but bi', 'thuoc', 'hop but', 'com pa', 'compa', 'may tinh cam tay', 'may tinh casio', 'casio', 'balo hoc tap'] },
+  { id: 'cards', label: 'Thẻ', keywords: ['the giu xe', 'the gui xe', 've xe', 'the sinh vien', 'the sv', 'the'] },
+  { id: 'other', label: 'Đồ vật khác', keywords: [] },
+];
+
+const LEGACY_ITEM_CATEGORIES = {
+  parking_card: 'cards', student_card: 'cards',
+  phone: 'electronics', headphones: 'electronics', mouse: 'electronics', laptop: 'electronics', charger: 'electronics',
+  wallet: 'personal', backpack: 'personal', glasses: 'personal', comb: 'personal',
+};
+
+const normalizeItemText = (value) => String(value || '').toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+  .replace(/[^a-z0-9]+/g, ' ').trim();
+
+const inferItemCategory = (title) => {
+  const text = ` ${normalizeItemText(title)} `;
+  const matches = ITEM_CATEGORIES.flatMap((category) => category.keywords
+    .filter((keyword) => text.includes(` ${keyword} `))
+    .map((keyword) => ({ id: category.id, position: text.indexOf(` ${keyword} `), length: keyword.length })));
+  matches.sort((a, b) => a.position - b.position || b.length - a.length);
+  return matches[0]?.id || 'other';
+};
+
+const itemCategoryLabel = (id) => ITEM_CATEGORIES.find((category) => category.id === id)?.label || 'Đồ vật khác';
+const isMissingCategoryColumn = (error) => ['42703', 'PGRST204'].includes(error?.code)
+  && String(error?.message || '').includes('item_category');
+const POST_FIELDS = 'id, type, title, description, place, date, contact, image_url, latitude, longitude, status, owner_id, owner_name, created_at';
+const PUBLIC_POST_FIELDS = POST_FIELDS.split(', ').filter((field) => field !== 'contact').join(', ');
+
+const savePostWithCategory = async (row, save) => {
+  const result = await save(row);
+  if (!isMissingCategoryColumn(result.error)) return result;
+  if (row.item_category !== inferItemCategory(row.title)) {
+    throw new Error('Cần cập nhật cột item_category trong Supabase để lưu loại đồ đã chọn.');
+  }
+  const { item_category, ...legacyRow } = row;
+  return save(legacyRow);
+};
+
 const mapPostRow = (row) => ({
   id: row.id,
   type: row.type,
+  itemCategory: ITEM_CATEGORIES.some((category) => category.id === row.item_category)
+    ? row.item_category : LEGACY_ITEM_CATEGORIES[row.item_category] || inferItemCategory(row.title),
   title: row.title,
   description: row.description ?? '',
   place: row.place ?? '',
@@ -111,11 +156,8 @@ const signUpUser = async ({ name, username, email, password }) => {
 };
 
 const signOut = async () => {
-  try {
-    await sb.auth.signOut();
-  } catch {
-    // Continue to the home page even if sign out fails.
-  }
+  const { error } = await sb.auth.signOut({ scope: 'local' });
+  if (error) throw new Error(translateAuthError(error, 'Vui lòng thử lại.'));
 
   location.href = 'index.html';
 };
@@ -150,16 +192,14 @@ const updateProfile = async ({ id, name, username, email, password }) => {
 };
 
 const fetchPosts = async ({ ownerId = null } = {}) => {
-  let query = sb
-    .from('posts')
-    .select('id, type, title, description, place, date, contact, image_url, latitude, longitude, status, owner_id, owner_name, created_at')
-    .order('created_at', { ascending: false });
-
-  if (ownerId) {
-    query = query.eq('owner_id', ownerId);
-  }
-
-  const { data, error } = await query;
+  const load = (fields) => {
+    let query = sb.from('posts').select(fields).order('created_at', { ascending: false });
+    if (ownerId) query = query.eq('owner_id', ownerId);
+    return query;
+  };
+  let result = await load(`${PUBLIC_POST_FIELDS}, item_category`);
+  if (isMissingCategoryColumn(result.error)) result = await load(PUBLIC_POST_FIELDS);
+  const { data, error } = result;
   if (error) {
     throw new Error(error.message || 'Không thể tải bài đăng.');
   }
@@ -167,14 +207,13 @@ const fetchPosts = async ({ ownerId = null } = {}) => {
   return (data || []).map(mapPostRow);
 };
 
-const fetchPostById = async (id) => {
+const fetchPostById = async (id, { includeContact = false } = {}) => {
   if (!id) return null;
-
-  const { data, error } = await sb
-    .from('posts')
-    .select('id, type, title, description, place, date, contact, image_url, latitude, longitude, status, owner_id, owner_name, created_at')
-    .eq('id', id)
-    .maybeSingle();
+  const load = (fields) => sb.from('posts').select(fields).eq('id', id).maybeSingle();
+  const fields = includeContact ? POST_FIELDS : PUBLIC_POST_FIELDS;
+  let result = await load(`${fields}, item_category`);
+  if (isMissingCategoryColumn(result.error)) result = await load(fields);
+  const { data, error } = result;
 
   if (error) {
     if (error.code === '22P02') return null;
@@ -187,6 +226,7 @@ const fetchPostById = async (id) => {
 const createPost = async (payload) => {
   const row = {
     type: payload.type,
+    item_category: payload.itemCategory,
     title: payload.title,
     description: payload.description || '',
     place: payload.place || '',
@@ -200,11 +240,7 @@ const createPost = async (payload) => {
     owner_name: payload.ownerName || '',
   };
 
-  const { data, error } = await sb
-    .from('posts')
-    .insert(row)
-    .select('id, type, title, description, place, date, contact, image_url, latitude, longitude, status, owner_id, owner_name, created_at')
-    .single();
+  const { data, error } = await savePostWithCategory(row, (values) => sb.from('posts').insert(values).select(POST_FIELDS).single());
 
   if (error) {
     throw new Error(error.message || 'Không thể đăng tin.');
@@ -216,6 +252,7 @@ const createPost = async (payload) => {
 const updatePost = async (id, payload) => {
   const row = {
     type: payload.type,
+    item_category: payload.itemCategory,
     title: payload.title,
     description: payload.description || '',
     place: payload.place || '',
@@ -226,12 +263,7 @@ const updatePost = async (id, payload) => {
     longitude: payload.longitude ?? null,
   };
 
-  const { data, error } = await sb
-    .from('posts')
-    .update(row)
-    .eq('id', id)
-    .select('id, type, title, description, place, date, contact, image_url, latitude, longitude, status, owner_id, owner_name, created_at')
-    .single();
+  const { data, error } = await savePostWithCategory(row, (values) => sb.from('posts').update(values).eq('id', id).select(POST_FIELDS).single());
 
   if (error) {
     throw new Error(error.message || 'Không thể cập nhật bài đăng.');

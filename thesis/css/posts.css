@@ -20,6 +20,11 @@
 .chip:hover { border-color: var(--mist); background: var(--cloud); color: var(--navy); }
 .chip.is-active { border-color: var(--navy); background: var(--navy); color: #fff; }
 .page-chips { margin: 0 0 20px; overflow-x: auto; }
+.page-chips:has(+ .category-filters) { margin-bottom: 10px; }
+.category-filters { margin: 0 0 20px; min-width: 0; }
+.category-filters-label { display: block; margin-bottom: 6px; color: var(--navy); font-size: 14px; font-weight: 700; }
+.category-chips { overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
+.category-chips .chip { flex: none; }
 .result-count { min-height: 20px; margin: -7px 0 15px; color: var(--slate); font-size: 13px; }
 .post-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .post-card {
@@ -78,6 +83,7 @@
 .muted { color: var(--slate); font-size: 13px; }
 @media(max-width: 920px) { .post-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media(max-width: 620px) {
+  .category-chips { flex-wrap: wrap; overflow-x: visible; }
   .posts-page-intro { margin-top: 0; }
   .posts-page-intro h1 { font-size: 34px; }
   .page-description { font-size: 14px; }
@@ -94,4 +100,5 @@
   .post-card-actions { padding: 0 12px 12px; }
   .post-card-actions .button { padding: 5px 8px; font-size: 12px; }
 }
+@media(max-width: 520px) { .post-grid { grid-template-columns: 1fr; } }
 @media(max-width: 390px) { .post-grid { grid-template-columns: 1fr; } }

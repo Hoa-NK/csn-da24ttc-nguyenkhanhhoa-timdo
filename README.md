@@ -2,8 +2,11 @@
 
 Đồ án cơ sở ngành, lớp DA24TTC, Khoa Công nghệ Thông tin, Trường Kỹ thuật và Công nghệ, Trường Đại học Trà Vinh.
 
-- Sinh viên thực hiện Nguyễn Khánh Hòa (MSSV 110124066)
-- Giảng viên hướng dẫn ThS. Dương Ngọc Vân Khanh
+- Sinh viên thực hiện: Nguyễn Khánh Hòa (MSSV: 110124066)
+- Lớp: DA24TTC
+- Email: ngkhhoa526@gmail.com
+- Điện thoại: 0379494278
+- Giảng viên hướng dẫn: ThS. Dương Ngọc Vân Khanh
 - Website [ReFind trên GitHub Pages](https://hoa-nk.github.io/csn-da24ttc-nguyenkhanhhoa-timdo/)
 
 ## Giới thiệu
@@ -60,10 +63,15 @@ Giao diện quản trị cho phép xem, chỉnh sửa, xóa và cập nhật tr�
 ## Cấu trúc thư mục
 
 ```text
-index.html               Trang chủ gốc, dùng đường dẫn cơ sở thesis/html/
+index.html               Trang chủ gốc, dùng đường dẫn cơ sở src/html/
 progress-report/         Ba báo cáo tiến độ định dạng .doc
-supabase/migrations/     Tập lệnh cập nhật cơ sở dữ liệu
 thesis/
+├── doc/                 Tài liệu Word
+├── pdf/                 Tài liệu PDF
+├── html/                Tài liệu HTML
+├── abs/                 Tài liệu tóm tắt
+└── refs/                Tài liệu tham khảo
+src/
 ├── html/                Các trang chủ, danh sách, chi tiết, đăng tin và tài khoản
 ├── css/                 Kiểu giao diện chung và riêng từng trang
 ├── js/
@@ -73,23 +81,17 @@ thesis/
 └── assets/              Logo, biểu tượng, poster và ảnh mặc định
 ```
 
-## Cập nhật loại đồ vật trong Supabase
-
-Chạy `supabase/migrations/20261225_add_study_category.sql` trong SQL Editor của dự án Supabase để hỗ trợ năm nhóm đồ vật. Tập lệnh thêm cột `item_category` nếu chưa có và giữ khả năng đọc các loại đã lưu trước đây.
-
-Với tin cũ chưa có loại đồ, giao diện thử nhận diện theo tên đồ vật và xếp vào Khác nếu không nhận diện được. Khi chưa chạy tập lệnh, chỉ có thể lưu tin nếu loại đã chọn khớp với loại nhận diện từ tên.
+Với tin cũ chưa có loại đồ, giao diện thử nhận diện theo tên đồ vật và xếp vào Khác nếu không nhận diện được. Supabase cần có cột `item_category` để lưu mọi danh mục được chọn.
 
 ## Chạy và kiểm tra trên máy
 
 Tại thư mục dự án, chạy `python -m http.server 8000 --bind 127.0.0.1` rồi mở [trang chủ](http://127.0.0.1:8000/). Website cần kết nối mạng để tải Supabase, Leaflet và bản đồ.
 
-Chạy `node --test tests/*.test.cjs` để kiểm tra các hàm xử lý và liên kết tĩnh.
-
 ## Quyền truy cập dữ liệu
 
 Trước khi triển khai cho người dùng thật, kiểm tra Row Level Security (RLS) và quyền trên bảng `posts`, `profiles` và bucket `post-images`. Người dùng chỉ được sửa hoặc xóa tin của mình. Quyền quản trị cần được kiểm tra ở máy chủ.
 
-Việc che thông tin liên hệ trong giao diện không ngăn người khác đọc dữ liệu qua API nếu bảng vẫn cấp quyền đọc cột `contact`. Cần giới hạn quyền đọc ở cơ sở dữ liệu và cung cấp dữ liệu công khai đã che qua view hoặc RPC phù hợp. Các tệp migration hiện có chỉ cập nhật danh mục, chưa thiết lập các chính sách này.
+Việc che thông tin liên hệ trong giao diện không ngăn người khác đọc dữ liệu qua API nếu bảng vẫn cấp quyền đọc cột `contact`. Cần giới hạn quyền đọc ở cơ sở dữ liệu và cung cấp dữ liệu công khai đã che qua view hoặc RPC phù hợp.
 
 ## Giới hạn và hướng phát triển
 
